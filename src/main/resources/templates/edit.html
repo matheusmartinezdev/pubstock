@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <title>Edit Product - PubStock</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<header>
+  <h1>PubStock</h1>
+  <p>Edit Product</p>
+</header>
+
+<main>
+
+  <h2>Edit Product</h2>
+
+  <form action="/update" method="post">
+
+    <input type="hidden" name="id"
+           th:value="${product.id}">
+
+    <label>Product Name</label>
+    <input type="text" name="name"
+           th:value="${product.name}" required>
+
+    <label>Category</label>
+    <select name="category">
+      <option th:each="cat : ${ {'Keg', 'Spirit', 'Bottle', 'Soft Drink'} }"
+              th:value="${cat}"
+              th:text="${cat}"
+              th:selected="${cat == product.category}">
+      </option>
+    </select>
+
+    <label>Quantity</label>
+    <input type="number" name="quantity"
+           th:value="${product.quantity}"
+           min="0" required>
+
+    <button type="submit">Save Changes</button>
+
+    <a href="/">Cancel</a>
+
+  </form>
+
+</main>
+
+</body>
+</html>

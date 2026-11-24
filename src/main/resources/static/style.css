@@ -104,3 +104,28 @@ td form {
     padding: 0;
     margin: 0;
 }
+.action-buttons {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.action-buttons form {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+}
+
+.edit-btn {
+    background-color: #2874a6;
+    color: white;
+    padding: 12px 20px;
+    text-decoration: none;
+    border-radius: 5px;
+    display: inline-block;
+    font-size: 14px;
+}
+
+.edit-btn:hover {
+    background-color: #1b4f72;
+}

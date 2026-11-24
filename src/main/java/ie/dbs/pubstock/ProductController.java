@@ -41,4 +41,30 @@ public class ProductController {
         productService.deleteProduct(id);
         return "redirect:/";
     }
+    @GetMapping("/edit")
+    public String editProduct(@RequestParam int id, Model model) {
+
+        Product product = productService.getProductById(id);
+
+        if (product == null) {
+            return "redirect:/";
+        }
+
+        model.addAttribute("product", product);
+
+        return "edit";
+    }
+
+    @PostMapping("/update")
+    public String updateProduct(@RequestParam int id,
+                                @RequestParam String name,
+                                @RequestParam String category,
+                                @RequestParam int quantity) {
+
+        if (!name.isBlank() && !category.isBlank() && quantity >= 0) {
+            productService.updateProduct(id, name, category, quantity);
+        }
+
+        return "redirect:/";
+    }
 }

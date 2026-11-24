@@ -36,4 +36,20 @@ public class ProductService {
 
         return count;
     }
+    public Product getProductById(int id) {
+        return productRepository.findById(id).orElse(null);
+    }
+
+    public void updateProduct(int id, String name, String category, int quantity) {
+
+        Product product = getProductById(id);
+
+        if (product != null) {
+            product.setName(name);
+            product.setCategory(category);
+            product.setQuantity(quantity);
+
+            productRepository.save(product);
+        }
+    }
 }
