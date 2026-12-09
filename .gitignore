@@ -31,3 +31,13 @@ build/
 
 ### VS Code ###
 .vscode/
+### Environment variables ###
+.env
+.env.*
+!.env.example
+
+### macOS ###
+.DS_Store
+
+### Application logs ###
+*.log

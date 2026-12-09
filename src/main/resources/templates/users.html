@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <title>User Management - PubStock</title>
+  <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+
+<body>
+
+<header>
+  <h1>PubStock</h1>
+
+  <nav>
+    <a th:href="@{/}">Dashboard</a>
+    <a th:href="@{/movements}">Stock Movements</a>
+    <a th:href="@{/archived}">Archived Products</a>
+    <a th:href="@{/users}">Manage Users</a>
+  </nav>
+
+  <div class="user-info">
+    <strong sec:authentication="name"></strong>
+
+    <form th:action="@{/logout}" method="post">
+      <button type="submit" class="logout-btn">Logout</button>
+    </form>
+  </div>
+</header>
+
+<main>
+
+  <h2>User Management</h2>
+
+  <p>Manage staff accounts and control access to PubStock.</p>
+
+  <p th:if="${success}" th:text="${success}"
+     class="success-message"></p>
+
+  <p th:if="${error}" th:text="${error}"
+     class="error-message"></p>
+
+  <table>
+    <thead>
+    <tr>
+      <th>ID</th>
+      <th>Username</th>
+      <th>Role</th>
+      <th>Status</th>
+      <th>Actions</th>
+      <th>Reset Password</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    <tr th:each="user : ${users}">
+
+      <td th:text="${user.id}"></td>
+      <td th:text="${user.username}"></td>
+      <td th:text="${user.role}"></td>
+
+      <td>
+                <span th:if="${user.active}"
+                      class="user-active">Active</span>
+
+        <span th:unless="${user.active}"
+              class="user-inactive">Inactive</span>
+      </td>
+
+      <!-- Protects manager accounts from staff management actions -->
+      <td>
+        <form th:if="${user.role == 'STAFF'}"
+              th:action="@{/users/status}"
+              method="post">
+
+          <input type="hidden" name="id"
+                 th:value="${user.id}">
+
+          <input type="hidden" name="active"
+                 th:value="${!user.active}">
+
+          <button type="submit"
+                  th:text="${user.active ? 'Deactivate' : 'Activate'}"
+                  th:class="${user.active ? 'deactivate-btn' : 'activate-btn'}">
+          </button>
+
+        </form>
+
+        <span th:if="${user.role == 'MANAGER'}">
+                    Protected
+                </span>
+      </td>
+
+      <td>
+        <form th:if="${user.role == 'STAFF'}"
+              th:action="@{/users/reset-password}"
+              method="post">
+
+          <input type="hidden" name="id"
+                 th:value="${user.id}">
+
+          <input type="password" name="password"
+                 placeholder="New password"
+                 autocomplete="new-password"
+                 minlength="8" required>
+
+          <button type="submit">Reset</button>
+
+        </form>
+
+        <span th:if="${user.role == 'MANAGER'}">—</span>
+      </td>
+
+    </tr>
+    </tbody>
+  </table>
+
+  <h2>Create Staff Account</h2>
+
+  <form th:action="@{/users/add}" method="post">
+
+    <input type="text" name="username"
+           placeholder="Username"
+           minlength="3" maxlength="30"
+           required>
+
+    <input type="password" name="password"
+           placeholder="Password"
+           autocomplete="new-password"
+           minlength="8" required>
+
+    <button type="submit">Create User</button>
+
+  </form>
+
+  <p>Passwords must contain at least 8 characters.</p>
+
+</main>
+
+</body>
+</html>

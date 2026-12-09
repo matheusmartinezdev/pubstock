@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
     <title>PubStock</title>
@@ -10,12 +11,40 @@
 <header>
     <h1>PubStock</h1>
     <p>Pub Stock Management System</p>
+    <nav>
+        <a href="/">Dashboard</a>
+        <a href="/movements">Stock Movements</a>
+        <a href="/archived"
+           sec:authorize="hasRole('MANAGER')">Archived Products</a>
+        <a th:href="@{/users}"
+           sec:authorize="hasRole('MANAGER')">Manage Users</a>
+    </nav>
+    <!-- Displays the current user and provides a secure logout option -->
+    <div class="user-info">
+
+    <span>
+        Logged in as:
+        <strong th:text="${#ctx.getVariable('currentUser')}"></strong>
+    </span>
+
+        <form th:action="@{/logout}" method="post">
+            <button type="submit" class="logout-btn">Logout</button>
+        </form>
+
+    </div>
 </header>
 
 <main>
 
     <h2>Dashboard</h2>
+    <!-- Displays feedback after a product action -->
+    <p th:if="${success}" th:text="${success}"
+       class="success-message"></p>
 
+    <p th:if="${error}" th:text="${error}"
+       class="error-message"></p>
+
+    <!-- Summary of active products and low stock items -->
     <div class="dashboard">
         <div class="card">
             <h3>Total Products</h3>
@@ -38,31 +67,45 @@
             <th>Category</th>
             <th>Quantity</th>
             <th>Status</th>
-            <th>Actions</th>
+            <th sec:authorize="hasRole('MANAGER')">Actions</th>
         </tr>
         </thead>
 
         <tbody>
+
+        <!-- Displays each active product from the database -->
         <tr th:each="product : ${products}">
             <td th:text="${product.id}"></td>
             <td th:text="${product.name}"></td>
             <td th:text="${product.category}"></td>
             <td th:text="${product.quantity}"></td>
+
             <td>
-                    <span th:if="${product.quantity < 5}"
-                          class="low">Low Stock</span>
+                <!-- Products with fewer than 5 units are marked as low stock -->
+                <span th:if="${product.quantity < 5}"
+                      class="low">Low Stock</span>
 
                 <span th:if="${product.quantity >= 5}"
                       class="available">In Stock</span>
             </td>
 
-            <td>
+            <td sec:authorize="hasRole('MANAGER')">
                 <div class="action-buttons">
 
                     <a th:href="@{/edit(id=${product.id})}"
                        class="edit-btn">Edit</a>
 
-                    <form action="/delete" method="post">
+                    <!-- Archives the product without removing its history -->
+                    <form th:action="@{/archive}" method="post">
+                        <input type="hidden" name="id"
+                               th:value="${product.id}">
+
+                        <button type="submit" class="archive-btn">
+                            Archive
+                        </button>
+                    </form>
+
+                    <form th:action="@{/delete}" method="post">
                         <input type="hidden" name="id"
                                th:value="${product.id}">
 
@@ -77,9 +120,11 @@
         </tbody>
     </table>
 
-    <h2>Add Product</h2>
+    <h2 sec:authorize="hasRole('MANAGER')">Add Product</h2>
 
-    <form action="/add" method="post">
+    <!-- Form for registering new products with their initial stock quantity -->
+    <form th:action="@{/add}" method="post"
+          sec:authorize="hasRole('MANAGER')">
 
         <input type="text" name="name"
                placeholder="Product name" required>

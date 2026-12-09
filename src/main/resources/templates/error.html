@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Error - PubStock</title>
+  <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+
+<body class="login-page">
+
+<div class="login-container">
+
+  <h1>PubStock</h1>
+
+  <h2 class="error-code" th:text="${status}">500</h2>
+
+  <div th:switch="${status}">
+
+    <p th:case="403">
+      You do not have permission to access this page.
+    </p>
+
+    <p th:case="404">
+      The requested page could not be found.
+    </p>
+
+    <p th:case="*"
+       th:text="${errorMessage != null ? errorMessage : 'An unexpected error occurred. Please try again later.'}">
+    </p>
+
+  </div>
+
+  <a class="back-button" th:href="@{/}">
+    Back to Dashboard
+  </a>
+
+</div>
+
+</body>
+</html>

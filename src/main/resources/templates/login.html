@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Login - PubStock</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+
+<body class="login-page">
+
+<div class="login-container">
+
+  <h1>PubStock</h1>
+  <p>Pub Stock Management System</p>
+
+  <!-- Displays feedback after a failed login or logout -->
+  <p th:if="${param.error}" class="error-message">
+    Invalid username or password
+  </p>
+
+  <p th:if="${param.logout}" class="success-message">
+    You have been logged out successfully
+  </p>
+
+  <p th:if="${param.expired}" class="error-message">
+    Your session has ended. Please sign in again.
+  </p>
+
+  <form th:action="@{/login}" method="post">
+
+    <label>Username</label>
+    <input type="text" name="username"
+           placeholder="Enter username" required autofocus>
+
+    <label>Password</label>
+    <input type="password" name="password"
+           placeholder="Enter password" required>
+
+    <button type="submit">Sign In</button>
+
+  </form>
+
+</div>
+
+</body>
+</html>

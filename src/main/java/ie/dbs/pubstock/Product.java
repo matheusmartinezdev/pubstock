@@ -2,6 +2,7 @@ package ie.dbs.pubstock;
 
 import jakarta.persistence.*;
 
+// Represents a product stored in the pub's inventory
 @Entity
 @Table(name = "products")
 public class Product {
@@ -14,6 +15,10 @@ public class Product {
     private String category;
     private int quantity;
 
+    // New products are active by default
+    private boolean active = true;
+
+    // Empty constructor required by JPA
     public Product() {
     }
 
@@ -43,11 +48,20 @@ public class Product {
     public void setQuantity(int quantity) {
         this.quantity = quantity;
     }
+
     public void setName(String name) {
         this.name = name;
     }
 
     public void setCategory(String category) {
         this.category = category;
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
     }
 }

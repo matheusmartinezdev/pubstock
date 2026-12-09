@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Archived Products - PubStock</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<header>
+    <h1>PubStock</h1>
+    <p>Archived Products</p>
+
+    <nav>
+        <a href="/">Dashboard</a>
+        <a href="/movements">Stock Movements</a>
+        <a href="/archived">Archived Products</a>
+        <a th:href="@{/users}"
+           sec:authorize="hasRole('MANAGER')">Manage Users</a>
+    </nav>
+</header>
+
+<main>
+
+    <h2>Archived Products</h2>
+
+    <p>Archived products can be restored to the active stock list.</p>
+
+    <!-- Displays a message when there are no archived products -->
+    <p th:if="${#lists.isEmpty(products)}">
+        No archived products found.
+    </p>
+
+    <!-- Displays inactive products while keeping their stock details -->
+    <table th:unless="${#lists.isEmpty(products)}">
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th>Product</th>
+            <th>Category</th>
+            <th>Quantity</th>
+            <th>Status</th>
+            <th>Actions</th>
+        </tr>
+        </thead>
+
+        <tbody>
+        <tr th:each="product : ${products}">
+
+            <td th:text="${product.id}"></td>
+            <td th:text="${product.name}"></td>
+            <td th:text="${product.category}"></td>
+            <td th:text="${product.quantity}"></td>
+
+            <td>Archived</td>
+
+            <td>
+                <!-- Restores the product without changing its stock quantity -->
+                <form th:action="@{/restore}" method="post">
+
+                    <input type="hidden" name="id"
+                           th:value="${product.id}">
+
+                    <button type="submit">
+                        Restore
+                    </button>
+
+                </form>
+            </td>
+
+        </tr>
+        </tbody>
+    </table>
+
+</main>
+
+</body>
+</html>

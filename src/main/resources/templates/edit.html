@@ -15,8 +15,10 @@
 
   <h2>Edit Product</h2>
 
-  <form action="/update" method="post">
+  <!-- Loads the existing product details into the form -->
+  <form th:action="@{/update}" method="post">
 
+    <!-- Keeps the product ID for the update request -->
     <input type="hidden" name="id"
            th:value="${product.id}">
 
@@ -25,6 +27,8 @@
            th:value="${product.name}" required>
 
     <label>Category</label>
+
+    <!-- Automatically selects the current product category -->
     <select name="category">
       <option th:each="cat : ${ {'Keg', 'Spirit', 'Bottle', 'Soft Drink'} }"
               th:value="${cat}"
@@ -33,10 +37,12 @@
       </option>
     </select>
 
-    <label>Quantity</label>
-    <input type="number" name="quantity"
-           th:value="${product.quantity}"
-           min="0" required>
+    <!-- Stock quantity can only be changed through stock movements -->
+    <p>
+      Current Stock: <strong th:text="${product.quantity}"></strong>
+    </p>
+
+    <p>To change the stock quantity, register a stock movement.</p>
 
     <button type="submit">Save Changes</button>
 

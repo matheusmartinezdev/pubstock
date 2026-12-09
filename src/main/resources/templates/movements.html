@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <title>Stock Movements - PubStock</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<header>
+  <h1>PubStock</h1>
+  <p>Pub Stock Management System</p>
+
+  <nav>
+    <a href="/">Dashboard</a>
+    <a href="/movements">Stock Movements</a>
+
+    <a href="/archived"
+       sec:authorize="hasRole('MANAGER')">Archived Products</a>
+    <a th:href="@{/users}"
+       sec:authorize="hasRole('MANAGER')">Manage Users</a>
+  </nav>
+
+  <!-- Displays the authenticated user and logout option -->
+  <div class="user-info">
+
+        <span>
+            Logged in as:
+            <strong sec:authentication="name"></strong>
+        </span>
+
+    <form th:action="@{/logout}" method="post">
+      <button type="submit" class="logout-btn">Logout</button>
+    </form>
+
+  </div>
+</header>
+
+<main>
+
+  <h2>Register Stock Movement</h2>
+
+  <!-- Displays feedback after a movement request -->
+  <p th:if="${success}" th:text="${success}"
+     class="success-message"></p>
+
+  <p th:if="${error}" th:text="${error}"
+     class="error-message"></p>
+
+  <form th:action="@{/movements/add}" method="post">
+
+    <!-- Only active products are available for stock movements -->
+    <select name="productId" required>
+      <option value="">Select Product</option>
+
+      <option th:each="product : ${products}"
+              th:value="${product.id}"
+              th:text="${product.name}">
+      </option>
+    </select>
+
+    <!-- Deliveries increase stock while removals and waste reduce it -->
+    <select name="type" required>
+      <option value="IN">IN - Delivery</option>
+      <option value="OUT">OUT - Stock Removal</option>
+      <option value="WASTE">WASTE - Waste</option>
+    </select>
+
+    <input type="number" name="quantity"
+           placeholder="Quantity" min="1" required>
+
+    <button type="submit">Register Movement</button>
+
+  </form>
+
+  <h2>Movement History</h2>
+
+  <!-- Displays all recorded stock movements -->
+  <table>
+    <thead>
+    <tr>
+      <th>ID</th>
+      <th>Product</th>
+      <th>Type</th>
+      <th>Quantity</th>
+      <th>Date</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    <tr th:each="movement : ${movements}">
+
+      <td th:text="${movement.id}"></td>
+
+      <td th:text="${movement.product.name}"></td>
+
+      <td th:text="${movement.type}"></td>
+
+      <td th:text="${movement.quantity}"></td>
+
+      <!-- Formats the movement date using a 24-hour clock -->
+      <td th:text="${#temporals.format(
+                movement.movementDate, 'dd/MM/yyyy HH:mm')}">
+      </td>
+
+    </tr>
+    </tbody>
+  </table>
+
+</main>
+
+</body>
+</html>
