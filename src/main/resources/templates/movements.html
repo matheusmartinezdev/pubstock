@@ -1,111 +1,206 @@
+
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
-  <title>Stock Movements - PubStock</title>
-  <link rel="stylesheet" href="/style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PubStock | Stock Movements</title>
+  <link rel="stylesheet" th:href="@{/style.css}">
 </head>
-<body>
 
-<header>
-  <h1>PubStock</h1>
-  <p>Pub Stock Management System</p>
+<body class="app-layout">
 
-  <nav>
-    <a href="/">Dashboard</a>
-    <a href="/movements">Stock Movements</a>
+<aside th:replace="~{fragments/sidebar :: sidebar('movements')}"></aside>
 
-    <a href="/archived"
-       sec:authorize="hasRole('MANAGER')">Archived Products</a>
-    <a th:href="@{/users}"
-       sec:authorize="hasRole('MANAGER')">Manage Users</a>
-  </nav>
+<main class="workspace">
 
-  <!-- Displays the authenticated user and logout option -->
-  <div class="user-info">
+  <div class="page-header">
 
-        <span>
-            Logged in as:
-            <strong sec:authentication="name"></strong>
-        </span>
-
-    <form th:action="@{/logout}" method="post">
-      <button type="submit" class="logout-btn">Logout</button>
-    </form>
+    <div>
+      <span class="eyebrow">INVENTORY OPERATIONS</span>
+      <h2>Stock Movements</h2>
+      <p>Track deliveries, stock removals, waste and sales.</p>
+    </div>
 
   </div>
-</header>
-
-<main>
-
-  <h2>Register Stock Movement</h2>
 
   <!-- Displays feedback after a movement request -->
   <p th:if="${success}" th:text="${success}"
-     class="success-message"></p>
+     class="success-message" role="status"></p>
 
   <p th:if="${error}" th:text="${error}"
-     class="error-message"></p>
+     class="error-message" role="alert"></p>
 
-  <form th:action="@{/movements/add}" method="post">
+  <section class="panel">
 
-    <!-- Only active products are available for stock movements -->
-    <select name="productId" required>
-      <option value="">Select Product</option>
+    <div class="panel-header">
+      <h2>Register Stock Movement</h2>
+      <p>Record changes to your available inventory.</p>
+    </div>
 
-      <option th:each="product : ${products}"
-              th:value="${product.id}"
-              th:text="${product.name}">
-      </option>
-    </select>
+    <form th:action="@{/movements/add}" method="post"
+          class="movement-form">
 
-    <!-- Deliveries increase stock while removals and waste reduce it -->
-    <select name="type" required>
-      <option value="IN">IN - Delivery</option>
-      <option value="OUT">OUT - Stock Removal</option>
-      <option value="WASTE">WASTE - Waste</option>
-    </select>
+      <!-- Only active products are available for stock movements -->
+      <div class="form-field">
 
-    <input type="number" name="quantity"
-           placeholder="Quantity" min="1" required>
+        <label for="productId">Product</label>
 
-    <button type="submit">Register Movement</button>
+        <select id="productId" name="productId" required>
 
-  </form>
+          <option value="">Select a product</option>
 
-  <h2>Movement History</h2>
+          <option th:each="product : ${products}"
+                  th:value="${product.id}"
+                  th:text="|${product.name} (${product.quantity} in stock)|">
+          </option>
 
-  <!-- Displays all recorded stock movements -->
-  <table>
-    <thead>
-    <tr>
-      <th>ID</th>
-      <th>Product</th>
-      <th>Type</th>
-      <th>Quantity</th>
-      <th>Date</th>
-    </tr>
-    </thead>
+        </select>
 
-    <tbody>
-    <tr th:each="movement : ${movements}">
+      </div>
 
-      <td th:text="${movement.id}"></td>
+      <!-- Deliveries increase stock while removals and waste reduce it -->
+      <div class="form-field">
 
-      <td th:text="${movement.product.name}"></td>
+        <label for="type">Movement Type</label>
 
-      <td th:text="${movement.type}"></td>
+        <select id="type" name="type" required>
+          <option value="IN">Delivery</option>
+          <option value="OUT">Stock Removal</option>
+          <option value="WASTE">Waste</option>
+        </select>
 
-      <td th:text="${movement.quantity}"></td>
+      </div>
 
-      <!-- Formats the movement date using a 24-hour clock -->
-      <td th:text="${#temporals.format(
-                movement.movementDate, 'dd/MM/yyyy HH:mm')}">
-      </td>
+      <div class="form-field">
 
-    </tr>
-    </tbody>
-  </table>
+        <label for="quantity">Quantity</label>
+
+        <input type="number" id="quantity" name="quantity"
+               placeholder="Enter quantity" min="1" required>
+
+      </div>
+
+      <div class="form-footer">
+
+        <button type="submit">
+
+          <svg class="nav-icon" viewBox="0 0 24 24"
+               aria-hidden="true">
+            <path d="M5 12l4 4L19 6"/>
+          </svg>
+
+          Register Movement
+
+        </button>
+
+      </div>
+
+    </form>
+
+  </section>
+
+  <section class="panel">
+
+    <div class="panel-header">
+      <h2>Movement History</h2>
+      <p>Complete record of inventory changes and completed sales.</p>
+    </div>
+
+    <div class="table-container">
+
+      <table>
+
+        <thead>
+        <tr>
+          <th>ID</th>
+          <th>Product</th>
+          <th>Movement Type</th>
+          <th>Quantity</th>
+          <th>Date &amp; Time</th>
+        </tr>
+        </thead>
+
+        <tbody>
+
+        <!-- Displays all recorded stock movements -->
+        <tr th:each="movement : ${movements}">
+
+          <td class="product-id"
+              th:text="|#${movement.id}|"></td>
+
+          <td class="product-name"
+              th:text="${movement.product.name}"></td>
+
+          <!-- Identifies each movement using a distinct visual style -->
+          <td th:switch="${movement.type}">
+
+                        <span th:case="'IN'" class="movement-type movement-in">
+                            Delivery
+                        </span>
+
+            <span th:case="'OUT'" class="movement-type movement-out">
+                            Stock Removal
+                        </span>
+
+            <span th:case="'WASTE'" class="movement-type movement-waste">
+                            Waste
+                        </span>
+
+            <span th:case="'SALE'" class="movement-type movement-sale">
+                            Sale
+                        </span>
+
+            <span th:case="*" th:text="${movement.type}"></span>
+
+          </td>
+
+          <!-- Positive and negative values indicate stock direction -->
+          <td>
+
+                        <span th:if="${movement.type == 'IN'}"
+                              class="quantity-in"
+                              th:text="|+${movement.quantity}|">
+                        </span>
+
+            <span th:if="${movement.type == 'OUT' or movement.type == 'WASTE' or movement.type == 'SALE'}"
+                  class="quantity-out"
+                  th:text="|-${movement.quantity}|">
+                        </span>
+
+            <span th:unless="${movement.type == 'IN' or movement.type == 'OUT' or movement.type == 'WASTE' or movement.type == 'SALE'}"
+                  th:text="${movement.quantity}">
+                        </span>
+
+          </td>
+
+          <td class="muted"
+              th:text="${#temporals.format(
+                        movement.movementDate, 'dd/MM/yyyy HH:mm')}">
+          </td>
+
+        </tr>
+
+        <tr th:if="${#lists.isEmpty(movements)}">
+
+          <td colspan="5" class="empty-state">
+            No stock movements have been recorded yet.
+          </td>
+
+        </tr>
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+  </section>
+
+  <footer class="workspace-footer">
+    PUBSTOCK &middot; INVENTORY &amp; SALES MANAGEMENT
+  </footer>
 
 </main>
 

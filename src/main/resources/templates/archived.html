@@ -1,76 +1,211 @@
+
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
-    <title>Archived Products - PubStock</title>
-    <link rel="stylesheet" href="/style.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PubStock | Archived Products</title>
+    <link rel="stylesheet" th:href="@{/style.css}">
 </head>
-<body>
 
-<header>
-    <h1>PubStock</h1>
-    <p>Archived Products</p>
+<body class="app-layout">
 
-    <nav>
-        <a href="/">Dashboard</a>
-        <a href="/movements">Stock Movements</a>
-        <a href="/archived">Archived Products</a>
-        <a th:href="@{/users}"
-           sec:authorize="hasRole('MANAGER')">Manage Users</a>
-    </nav>
-</header>
+<aside th:replace="~{fragments/sidebar :: sidebar('archived')}"></aside>
 
-<main>
+<main class="workspace">
 
-    <h2>Archived Products</h2>
+    <div class="page-header">
 
-    <p>Archived products can be restored to the active stock list.</p>
+        <div>
+            <span class="eyebrow">INVENTORY ADMINISTRATION</span>
+            <h2>Archived Products</h2>
+            <p>Manage inactive products and restore them when needed.</p>
+        </div>
 
-    <!-- Displays a message when there are no archived products -->
-    <p th:if="${#lists.isEmpty(products)}">
-        No archived products found.
-    </p>
+        <a th:href="@{/}" class="primary-btn">
 
-    <!-- Displays inactive products while keeping their stock details -->
-    <table th:unless="${#lists.isEmpty(products)}">
-        <thead>
-        <tr>
-            <th>ID</th>
-            <th>Product</th>
-            <th>Category</th>
-            <th>Quantity</th>
-            <th>Status</th>
-            <th>Actions</th>
-        </tr>
-        </thead>
+            <svg class="nav-icon" viewBox="0 0 24 24"
+                 aria-hidden="true">
+                <path d="M19 12H5M12 5l-7 7 7 7"/>
+            </svg>
 
-        <tbody>
-        <tr th:each="product : ${products}">
+            Back to Inventory
+        </a>
 
-            <td th:text="${product.id}"></td>
-            <td th:text="${product.name}"></td>
-            <td th:text="${product.category}"></td>
-            <td th:text="${product.quantity}"></td>
+    </div>
 
-            <td>Archived</td>
+    <!-- Displays the total number of inactive products -->
+    <div class="dashboard">
 
-            <td>
-                <!-- Restores the product without changing its stock quantity -->
-                <form th:action="@{/restore}" method="post">
+        <div class="card warning-card">
 
-                    <input type="hidden" name="id"
-                           th:value="${product.id}">
+            <div class="metric-icon">
 
-                    <button type="submit">
-                        Restore
-                    </button>
+                <svg class="nav-icon" viewBox="0 0 24 24"
+                     aria-hidden="true">
+                    <rect x="3" y="3" width="18" height="5" rx="1"/>
+                    <path d="M5 8v13h14V8M10 12h4"/>
+                </svg>
 
-                </form>
-            </td>
+            </div>
 
-        </tr>
-        </tbody>
-    </table>
+            <h3>Archived Products</h3>
+
+            <p th:text="${#lists.size(products)}"></p>
+
+            <small>Inactive inventory items</small>
+
+        </div>
+
+    </div>
+
+    <!-- Explains why products are archived instead of deleted -->
+    <div class="archive-notice">
+
+        <svg class="nav-icon" viewBox="0 0 24 24"
+             aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 11v5M12 7v1"/>
+        </svg>
+
+        <div>
+            <strong>Product history is preserved</strong>
+
+            <p>
+                Archived products are removed from the active inventory,
+                but their stock details, movements and sales history
+                are retained.
+            </p>
+        </div>
+
+    </div>
+
+    <section class="panel">
+
+        <div class="panel-header">
+            <h2>Archived Inventory</h2>
+            <p>Restore products to make them available for stock operations again.</p>
+        </div>
+
+        <div class="table-container">
+
+            <table>
+
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Product</th>
+                    <th>Category</th>
+                    <th>Quantity</th>
+                    <th>Unit Price</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+                </thead>
+
+                <tbody>
+
+                <!-- Displays inactive products while keeping their stock details -->
+                <tr th:each="product : ${products}">
+
+                    <td class="product-id"
+                        th:text="|#${product.id}|"></td>
+
+                    <td class="product-name"
+                        th:text="${product.name}"></td>
+
+                    <td>
+                        <span class="category-label"
+                              th:text="${product.category}"></span>
+                    </td>
+
+                    <td class="stock-quantity"
+                        th:text="${product.quantity}"></td>
+
+                    <td>
+
+                        <span class="price"
+                              th:if="${product.salePrice != null}"
+                              th:text="|€${#numbers.formatDecimal(product.salePrice, 1, 2, 'POINT')}|">
+                        </span>
+
+                        <span class="muted"
+                              th:if="${product.salePrice == null}">
+                            Not set
+                        </span>
+
+                    </td>
+
+                    <td>
+                        <span class="archived-status">
+                            Archived
+                        </span>
+                    </td>
+
+                    <td>
+
+                        <!-- Restores the product without changing its stock quantity -->
+                        <form th:action="@{/restore}" method="post">
+
+                            <input type="hidden" name="id"
+                                   th:value="${product.id}">
+
+                            <button type="submit" class="restore-btn">
+
+                                <svg class="nav-icon" viewBox="0 0 24 24"
+                                     aria-hidden="true">
+                                    <path d="M3 11a9 9 0 1 1 3 7"/>
+                                    <path d="M3 4v7h7"/>
+                                </svg>
+
+                                Restore
+
+                            </button>
+
+                        </form>
+
+                    </td>
+
+                </tr>
+
+                <!-- Displays feedback when the archive is empty -->
+                <tr th:if="${#lists.isEmpty(products)}">
+
+                    <td colspan="7" class="empty-state">
+
+                        <div class="archive-empty">
+
+                            <svg class="nav-icon" viewBox="0 0 24 24"
+                                 aria-hidden="true">
+                                <rect x="3" y="3" width="18" height="5" rx="1"/>
+                                <path d="M5 8v13h14V8M10 12h4"/>
+                            </svg>
+
+                            <strong>No archived products</strong>
+
+                            <p>
+                                Products will appear here when they are archived
+                                from the active inventory.
+                            </p>
+
+                        </div>
+
+                    </td>
+
+                </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+    <footer class="workspace-footer">
+        PUBSTOCK &middot; INVENTORY &amp; SALES MANAGEMENT
+    </footer>
 
 </main>
 

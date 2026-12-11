@@ -1,3 +1,4 @@
+
 package ie.dbs.pubstock;
 
 import org.springframework.stereotype.Controller;
@@ -6,7 +7,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
 import java.security.Principal;
+import java.math.BigDecimal;
 
 @Controller
 public class ProductController {
@@ -29,15 +32,33 @@ public class ProductController {
         return "index";
     }
 
-    // Adds a new product to the stock
+    // Adds a new product with an optional sale price
     @PostMapping("/add")
     public String addProduct(@RequestParam String name,
                              @RequestParam String category,
-                             @RequestParam int quantity) {
+                             @RequestParam int quantity,
+                             @RequestParam(required = false) BigDecimal salePrice,
+                             RedirectAttributes redirectAttributes) {
 
         // Prevents empty fields and negative quantities
-        if (!name.isBlank() && !category.isBlank() && quantity >= 0) {
-            productService.addProduct(name, category, quantity);
+        if (name.isBlank() || category.isBlank() || quantity < 0) {
+
+            redirectAttributes.addFlashAttribute(
+                    "error", "Invalid product details.");
+
+            return "redirect:/";
+        }
+
+        boolean added = productService.addProduct(
+                name, category, quantity, salePrice
+        );
+
+        if (added) {
+            redirectAttributes.addFlashAttribute(
+                    "success", "Product added successfully.");
+        } else {
+            redirectAttributes.addFlashAttribute(
+                    "error", "Invalid sale price. Enter a positive value with up to two decimal places.");
         }
 
         return "redirect:/";
@@ -77,14 +98,32 @@ public class ProductController {
         return "edit";
     }
 
-    // Validates product details before saving changes
+    // Validates product details and sale price before saving changes
     @PostMapping("/update")
     public String updateProduct(@RequestParam int id,
                                 @RequestParam String name,
-                                @RequestParam String category) {
+                                @RequestParam String category,
+                                @RequestParam(required = false) BigDecimal salePrice,
+                                RedirectAttributes redirectAttributes) {
 
-        if (!name.isBlank() && !category.isBlank()) {
-            productService.updateProduct(id, name, category);
+        if (name.isBlank() || category.isBlank()) {
+
+            redirectAttributes.addFlashAttribute(
+                    "error", "Invalid product details.");
+
+            return "redirect:/";
+        }
+
+        boolean updated = productService.updateProduct(
+                id, name, category, salePrice
+        );
+
+        if (updated) {
+            redirectAttributes.addFlashAttribute(
+                    "success", "Product updated successfully.");
+        } else {
+            redirectAttributes.addFlashAttribute(
+                    "error", "Unable to update product. Check the product details and sale price.");
         }
 
         return "redirect:/";
@@ -93,6 +132,7 @@ public class ProductController {
     // Archives discontinued products without deleting their history
     @PostMapping("/archive")
     public String archiveProduct(@RequestParam int id) {
+
         productService.archiveProduct(id);
 
         return "redirect:/";
@@ -101,6 +141,7 @@ public class ProductController {
     // Displays products that are no longer active
     @GetMapping("/archived")
     public String archivedProducts(Model model) {
+
         model.addAttribute("products",
                 productService.getArchivedProducts());
 
@@ -110,6 +151,7 @@ public class ProductController {
     // Restores an archived product to the active stock list
     @PostMapping("/restore")
     public String restoreProduct(@RequestParam int id) {
+
         productService.restoreProduct(id);
 
         return "redirect:/archived";

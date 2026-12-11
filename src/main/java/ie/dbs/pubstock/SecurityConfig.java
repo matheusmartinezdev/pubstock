@@ -28,8 +28,13 @@ public class SecurityConfig {
                         .requestMatchers("/add", "/edit", "/update",
                                 "/delete", "/archive", "/archived",
                                 "/restore").hasRole("MANAGER")
-                        .requestMatchers("/users", "/users/**").hasRole("MANAGER")
-                        .anyRequest().authenticated()
+                                .requestMatchers("/users", "/users/**").hasRole("MANAGER")
+
+// Allows managers and staff to access the sales system
+                                .requestMatchers("/sales", "/sales/add")
+                                .hasAnyRole("MANAGER", "STAFF")
+
+                                .anyRequest().authenticated()
                 )
                 .formLogin(login -> login
                         .loginPage("/login")

@@ -1,147 +1,301 @@
+
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
-    <title>PubStock</title>
-    <link rel="stylesheet" href="/style.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PubStock | Inventory Overview</title>
+    <link rel="stylesheet" th:href="@{/style.css}">
 </head>
-<body>
 
-<header>
-    <h1>PubStock</h1>
-    <p>Pub Stock Management System</p>
-    <nav>
-        <a href="/">Dashboard</a>
-        <a href="/movements">Stock Movements</a>
-        <a href="/archived"
-           sec:authorize="hasRole('MANAGER')">Archived Products</a>
-        <a th:href="@{/users}"
-           sec:authorize="hasRole('MANAGER')">Manage Users</a>
-    </nav>
-    <!-- Displays the current user and provides a secure logout option -->
-    <div class="user-info">
+<body class="app-layout">
 
-    <span>
-        Logged in as:
-        <strong th:text="${#ctx.getVariable('currentUser')}"></strong>
-    </span>
+<!-- Loads the reusable application navigation -->
+<aside th:replace="~{fragments/sidebar :: sidebar('dashboard')}"></aside>
 
-        <form th:action="@{/logout}" method="post">
-            <button type="submit" class="logout-btn">Logout</button>
-        </form>
+<main class="workspace">
+
+    <div class="page-header">
+
+        <div>
+            <span class="eyebrow">INVENTORY MANAGEMENT</span>
+            <h2>Inventory Overview</h2>
+            <p>Monitor and manage your pub's stock in one place.</p>
+        </div>
+
+        <a href="#add-product"
+           class="primary-btn"
+           sec:authorize="hasRole('MANAGER')">
+
+            <svg class="nav-icon" viewBox="0 0 24 24"
+                 aria-hidden="true">
+                <path d="M12 5v14M5 12h14"/>
+            </svg>
+
+            Add Product
+        </a>
 
     </div>
-</header>
 
-<main>
-
-    <h2>Dashboard</h2>
     <!-- Displays feedback after a product action -->
     <p th:if="${success}" th:text="${success}"
-       class="success-message"></p>
+       class="success-message" role="status"></p>
 
     <p th:if="${error}" th:text="${error}"
-       class="error-message"></p>
+       class="error-message" role="alert"></p>
 
     <!-- Summary of active products and low stock items -->
     <div class="dashboard">
+
         <div class="card">
+
+            <div class="metric-icon">
+                <svg class="nav-icon" viewBox="0 0 24 24"
+                     aria-hidden="true">
+                    <path d="M12 3l9 5v9l-9 5-9-5V8z"/>
+                    <path d="M3 8l9 5 9-5M12 13v9"/>
+                </svg>
+            </div>
+
             <h3>Total Products</h3>
             <p th:text="${totalProducts}"></p>
+            <small>Active inventory items</small>
+
         </div>
 
-        <div class="card">
+        <div class="card warning-card">
+
+            <div class="metric-icon">
+                <svg class="nav-icon" viewBox="0 0 24 24"
+                     aria-hidden="true">
+                    <path d="M12 3L2 21h20L12 3z"/>
+                    <path d="M12 9v5M12 17v1"/>
+                </svg>
+            </div>
+
             <h3>Low Stock</h3>
             <p th:text="${lowStock}"></p>
+            <small>Products requiring attention</small>
+
         </div>
+
     </div>
 
-    <h2>Stock Overview</h2>
+    <section class="panel">
 
-    <table>
-        <thead>
-        <tr>
-            <th>ID</th>
-            <th>Product</th>
-            <th>Category</th>
-            <th>Quantity</th>
-            <th>Status</th>
-            <th sec:authorize="hasRole('MANAGER')">Actions</th>
-        </tr>
-        </thead>
+        <div class="panel-header">
+            <h2>Product Inventory</h2>
+            <p>Current stock levels and product information.</p>
+        </div>
 
-        <tbody>
+        <div class="table-container">
 
-        <!-- Displays each active product from the database -->
-        <tr th:each="product : ${products}">
-            <td th:text="${product.id}"></td>
-            <td th:text="${product.name}"></td>
-            <td th:text="${product.category}"></td>
-            <td th:text="${product.quantity}"></td>
+            <table>
 
-            <td>
-                <!-- Products with fewer than 5 units are marked as low stock -->
-                <span th:if="${product.quantity < 5}"
-                      class="low">Low Stock</span>
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Product</th>
+                    <th>Category</th>
+                    <th>Quantity</th>
+                    <th>Unit Price</th>
+                    <th>Status</th>
+                    <th sec:authorize="hasRole('MANAGER')">
+                        Actions
+                    </th>
+                </tr>
+                </thead>
 
-                <span th:if="${product.quantity >= 5}"
-                      class="available">In Stock</span>
-            </td>
+                <tbody>
 
-            <td sec:authorize="hasRole('MANAGER')">
-                <div class="action-buttons">
+                <!-- Displays active products from the database -->
+                <tr th:each="product : ${products}">
 
-                    <a th:href="@{/edit(id=${product.id})}"
-                       class="edit-btn">Edit</a>
+                    <td class="product-id"
+                        th:text="|#${product.id}|"></td>
 
-                    <!-- Archives the product without removing its history -->
-                    <form th:action="@{/archive}" method="post">
-                        <input type="hidden" name="id"
-                               th:value="${product.id}">
+                    <td class="product-name"
+                        th:text="${product.name}"></td>
 
-                        <button type="submit" class="archive-btn">
-                            Archive
-                        </button>
-                    </form>
+                    <td>
+                        <span class="category-label"
+                              th:text="${product.category}"></span>
+                    </td>
 
-                    <form th:action="@{/delete}" method="post">
-                        <input type="hidden" name="id"
-                               th:value="${product.id}">
+                    <td class="stock-quantity"
+                        th:text="${product.quantity}"></td>
 
-                        <button type="submit" class="delete-btn">
-                            Delete
-                        </button>
-                    </form>
+                    <td>
+                        <span class="price"
+                              th:if="${product.salePrice != null}"
+                              th:text="|€${#numbers.formatDecimal(product.salePrice, 1, 2, 'POINT')}|">
+                        </span>
 
-                </div>
-            </td>
-        </tr>
-        </tbody>
-    </table>
+                        <span class="muted"
+                              th:if="${product.salePrice == null}">
+                            Not set
+                        </span>
+                    </td>
 
-    <h2 sec:authorize="hasRole('MANAGER')">Add Product</h2>
+                    <td>
 
-    <!-- Form for registering new products with their initial stock quantity -->
-    <form th:action="@{/add}" method="post"
-          sec:authorize="hasRole('MANAGER')">
+                        <!-- Products below five units require attention -->
+                        <span th:if="${product.quantity < 5}"
+                              class="low">Low Stock</span>
 
-        <input type="text" name="name"
-               placeholder="Product name" required>
+                        <span th:if="${product.quantity >= 5}"
+                              class="available">In Stock</span>
 
-        <select name="category" required>
-            <option value="Keg">Keg</option>
-            <option value="Spirit">Spirit</option>
-            <option value="Bottle">Bottle</option>
-            <option value="Soft Drink">Soft Drink</option>
-        </select>
+                    </td>
 
-        <input type="number" name="quantity"
-               placeholder="Quantity" min="0" required>
+                    <td sec:authorize="hasRole('MANAGER')">
 
-        <button type="submit">Add Product</button>
+                        <div class="action-buttons">
 
-    </form>
+                            <a th:href="@{/edit(id=${product.id})}"
+                               class="edit-btn">
+
+                                <svg class="nav-icon"
+                                     viewBox="0 0 24 24"
+                                     aria-hidden="true">
+                                    <path d="M15 5l4 4M4 20l5-1L21 7l-4-4L5 15z"/>
+                                </svg>
+
+                                Edit
+                            </a>
+
+                            <!-- Preserves product history when archived -->
+                            <form th:action="@{/archive}" method="post">
+
+                                <input type="hidden" name="id"
+                                       th:value="${product.id}">
+
+                                <button type="submit" class="archive-btn">
+
+                                    <svg class="nav-icon"
+                                         viewBox="0 0 24 24"
+                                         aria-hidden="true">
+                                        <rect x="3" y="3" width="18"
+                                              height="5" rx="1"/>
+                                        <path d="M5 8v13h14V8M10 12h4"/>
+                                    </svg>
+
+                                    Archive
+                                </button>
+
+                            </form>
+
+                            <form th:action="@{/delete}" method="post">
+
+                                <input type="hidden" name="id"
+                                       th:value="${product.id}">
+
+                                <button type="submit" class="delete-btn">
+
+                                    <svg class="nav-icon"
+                                         viewBox="0 0 24 24"
+                                         aria-hidden="true">
+                                        <path d="M3 6h18M9 6V3h6v3"/>
+                                        <path d="M5 6l1 15h12l1-15"/>
+                                        <path d="M10 10v7m4-7v7"/>
+                                    </svg>
+
+                                    Delete
+                                </button>
+
+                            </form>
+
+                        </div>
+
+                    </td>
+
+                </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+    <!-- Only managers can register new products -->
+    <section class="panel" id="add-product"
+             sec:authorize="hasRole('MANAGER')">
+
+        <div class="panel-header">
+            <h2>Register New Product</h2>
+            <p>Add a new item to your pub's inventory.</p>
+        </div>
+
+        <form th:action="@{/add}" method="post"
+              class="product-form">
+
+            <div class="form-field">
+
+                <label for="name">Product Name</label>
+
+                <input type="text" id="name" name="name"
+                       placeholder="e.g. Guinness Draught" required>
+
+            </div>
+
+            <div class="form-field">
+
+                <label for="category">Category</label>
+
+                <select id="category" name="category" required>
+                    <option value="Keg">Keg</option>
+                    <option value="Spirit">Spirit</option>
+                    <option value="Bottle">Bottle</option>
+                    <option value="Soft Drink">Soft Drink</option>
+                </select>
+
+            </div>
+
+            <div class="form-field">
+
+                <label for="quantity">Initial Quantity</label>
+
+                <input type="number" id="quantity" name="quantity"
+                       placeholder="0" min="0" required>
+
+            </div>
+
+            <div class="form-field">
+
+                <label for="salePrice">Unit Sale Price (€)</label>
+
+                <input type="number" id="salePrice" name="salePrice"
+                       placeholder="0.00"
+                       min="0.01" max="99999999.99" step="0.01">
+
+                <small>Optional — price per stock unit</small>
+
+            </div>
+
+            <div class="form-footer">
+
+                <button type="submit">
+
+                    <svg class="nav-icon" viewBox="0 0 24 24"
+                         aria-hidden="true">
+                        <path d="M12 5v14M5 12h14"/>
+                    </svg>
+
+                    Register Product
+                </button>
+
+            </div>
+
+        </form>
+
+    </section>
+
+    <footer class="workspace-footer">
+        PUBSTOCK &middot; INVENTORY &amp; SALES MANAGEMENT
+    </footer>
 
 </main>
 

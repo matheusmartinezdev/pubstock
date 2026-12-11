@@ -1,139 +1,386 @@
+
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
   <meta charset="UTF-8">
-  <title>User Management - PubStock</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PubStock | User Management</title>
   <link rel="stylesheet" th:href="@{/style.css}">
 </head>
 
-<body>
+<body class="app-layout">
 
-<header>
-  <h1>PubStock</h1>
+<aside th:replace="~{fragments/sidebar :: sidebar('users')}"></aside>
 
-  <nav>
-    <a th:href="@{/}">Dashboard</a>
-    <a th:href="@{/movements}">Stock Movements</a>
-    <a th:href="@{/archived}">Archived Products</a>
-    <a th:href="@{/users}">Manage Users</a>
-  </nav>
+<main class="workspace">
 
-  <div class="user-info">
-    <strong sec:authentication="name"></strong>
+  <div class="page-header">
 
-    <form th:action="@{/logout}" method="post">
-      <button type="submit" class="logout-btn">Logout</button>
-    </form>
+    <div>
+      <span class="eyebrow">ACCESS &amp; ADMINISTRATION</span>
+      <h2>User Management</h2>
+      <p>Manage staff accounts and control access to PubStock.</p>
+    </div>
+
+    <a href="#create-user" class="primary-btn">
+
+      <svg class="nav-icon" viewBox="0 0 24 24"
+           aria-hidden="true">
+        <circle cx="9" cy="7" r="4"/>
+        <path d="M2 21v-3a7 7 0 0 1 14 0v3"/>
+        <path d="M19 8v6M16 11h6"/>
+      </svg>
+
+      New Staff Account
+
+    </a>
+
   </div>
-</header>
 
-<main>
-
-  <h2>User Management</h2>
-
-  <p>Manage staff accounts and control access to PubStock.</p>
-
+  <!-- Displays feedback after an account management action -->
   <p th:if="${success}" th:text="${success}"
-     class="success-message"></p>
+     class="success-message" role="status"></p>
 
   <p th:if="${error}" th:text="${error}"
-     class="error-message"></p>
+     class="error-message" role="alert"></p>
 
-  <table>
-    <thead>
-    <tr>
-      <th>ID</th>
-      <th>Username</th>
-      <th>Role</th>
-      <th>Status</th>
-      <th>Actions</th>
-      <th>Reset Password</th>
-    </tr>
-    </thead>
+  <div class="dashboard">
 
-    <tbody>
-    <tr th:each="user : ${users}">
+    <div class="card">
 
-      <td th:text="${user.id}"></td>
-      <td th:text="${user.username}"></td>
-      <td th:text="${user.role}"></td>
+      <div class="metric-icon">
 
-      <td>
-                <span th:if="${user.active}"
-                      class="user-active">Active</span>
+        <svg class="nav-icon" viewBox="0 0 24 24"
+             aria-hidden="true">
+          <circle cx="9" cy="7" r="4"/>
+          <path d="M2 21v-3a7 7 0 0 1 14 0v3"/>
+          <path d="M17 4a4 4 0 0 1 0 8m5 9v-3a7 7 0 0 0-4-6"/>
+        </svg>
 
-        <span th:unless="${user.active}"
-              class="user-inactive">Inactive</span>
-      </td>
+      </div>
 
-      <!-- Protects manager accounts from staff management actions -->
-      <td>
-        <form th:if="${user.role == 'STAFF'}"
-              th:action="@{/users/status}"
-              method="post">
+      <h3>Total Accounts</h3>
 
-          <input type="hidden" name="id"
-                 th:value="${user.id}">
+      <p th:text="${#lists.size(users)}"></p>
 
-          <input type="hidden" name="active"
-                 th:value="${!user.active}">
+      <small>Registered system users</small>
 
-          <button type="submit"
-                  th:text="${user.active ? 'Deactivate' : 'Activate'}"
-                  th:class="${user.active ? 'deactivate-btn' : 'activate-btn'}">
-          </button>
+    </div>
 
-        </form>
+    <div class="card">
 
-        <span th:if="${user.role == 'MANAGER'}">
-                    Protected
-                </span>
-      </td>
+      <div class="metric-icon">
 
-      <td>
-        <form th:if="${user.role == 'STAFF'}"
-              th:action="@{/users/reset-password}"
-              method="post">
+        <svg class="nav-icon" viewBox="0 0 24 24"
+             aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M8 12l3 3 5-6"/>
+        </svg>
 
-          <input type="hidden" name="id"
-                 th:value="${user.id}">
+      </div>
 
-          <input type="password" name="password"
-                 placeholder="New password"
-                 autocomplete="new-password"
-                 minlength="8" required>
+      <h3>Active Accounts</h3>
 
-          <button type="submit">Reset</button>
+      <p th:text="${#lists.size(users.?[active == true])}"></p>
 
-        </form>
+      <small>Accounts enabled for system access</small>
 
-        <span th:if="${user.role == 'MANAGER'}">—</span>
-      </td>
+    </div>
 
-    </tr>
-    </tbody>
-  </table>
+    <div class="card warning-card">
 
-  <h2>Create Staff Account</h2>
+      <div class="metric-icon">
 
-  <form th:action="@{/users/add}" method="post">
+        <svg class="nav-icon" viewBox="0 0 24 24"
+             aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M8 12h8"/>
+        </svg>
 
-    <input type="text" name="username"
-           placeholder="Username"
-           minlength="3" maxlength="30"
-           required>
+      </div>
 
-    <input type="password" name="password"
-           placeholder="Password"
-           autocomplete="new-password"
-           minlength="8" required>
+      <h3>Inactive Accounts</h3>
 
-    <button type="submit">Create User</button>
+      <p th:text="${#lists.size(users.?[active == false])}"></p>
 
-  </form>
+      <small>Accounts with restricted access</small>
 
-  <p>Passwords must contain at least 8 characters.</p>
+    </div>
+
+  </div>
+
+  <section class="panel">
+
+    <div class="panel-header">
+      <h2>System Accounts</h2>
+      <p>Manage account status and staff authentication credentials.</p>
+    </div>
+
+    <div class="table-container">
+
+      <table class="users-table">
+
+        <thead>
+        <tr>
+          <th>ID</th>
+          <th>Username</th>
+          <th>Role</th>
+          <th>Status</th>
+          <th>Actions</th>
+          <th>Reset Password</th>
+        </tr>
+        </thead>
+
+        <tbody>
+
+        <tr th:each="user : ${users}">
+
+          <td class="product-id"
+              th:text="|#${user.id}|"></td>
+
+          <td>
+
+            <div class="table-user">
+
+              <div class="table-user-avatar">
+
+                <svg class="nav-icon"
+                     viewBox="0 0 24 24"
+                     aria-hidden="true">
+                  <circle cx="12" cy="8" r="4"/>
+                  <path d="M4 21v-2a8 8 0 0 1 16 0v2"/>
+                </svg>
+
+              </div>
+
+              <strong th:text="${user.username}"></strong>
+
+            </div>
+
+          </td>
+
+          <!-- Differentiates administrative and staff accounts -->
+          <td>
+
+                        <span th:if="${user.role == 'MANAGER'}"
+                              class="role-manager">
+
+                            <svg class="nav-icon"
+                                 viewBox="0 0 24 24"
+                                 aria-hidden="true">
+                                <path d="M12 3l8 3v6c0 5-8 9-8 9s-8-4-8-9V6z"/>
+                                <path d="M9 12l2 2 4-4"/>
+                            </svg>
+
+                            Manager
+
+                        </span>
+
+            <span th:if="${user.role == 'STAFF'}"
+                  class="role-staff">
+
+                            Staff
+
+                        </span>
+
+          </td>
+
+          <td>
+
+                        <span th:if="${user.active}"
+                              class="user-active">
+                            Active
+                        </span>
+
+            <span th:unless="${user.active}"
+                  class="user-inactive">
+                            Inactive
+                        </span>
+
+          </td>
+
+          <!-- Protects manager accounts from staff management actions -->
+          <td>
+
+            <form th:if="${user.role == 'STAFF'}"
+                  th:action="@{/users/status}"
+                  method="post">
+
+              <input type="hidden" name="id"
+                     th:value="${user.id}">
+
+              <input type="hidden" name="active"
+                     th:value="${!user.active}">
+
+              <button type="submit"
+                      th:text="${user.active ? 'Deactivate' : 'Activate'}"
+                      th:class="${user.active ? 'deactivate-btn' : 'activate-btn'}">
+              </button>
+
+            </form>
+
+            <span th:if="${user.role == 'MANAGER'}"
+                  class="protected-account">
+
+                            <svg class="nav-icon"
+                                 viewBox="0 0 24 24"
+                                 aria-hidden="true">
+                                <rect x="5" y="10" width="14"
+                                      height="11" rx="2"/>
+                                <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+                            </svg>
+
+                            Protected
+
+                        </span>
+
+          </td>
+
+          <!-- Allows managers to reset staff passwords -->
+          <td>
+
+            <form th:if="${user.role == 'STAFF'}"
+                  th:action="@{/users/reset-password}"
+                  method="post"
+                  class="reset-password-form">
+
+              <input type="hidden" name="id"
+                     th:value="${user.id}">
+
+              <input type="password" name="password"
+                     placeholder="New password"
+                     th:attr="aria-label=|New password for ${user.username}|"
+                     autocomplete="new-password"
+                     minlength="8" required>
+
+              <button type="submit" class="reset-btn">
+
+                <svg class="nav-icon"
+                     viewBox="0 0 24 24"
+                     aria-hidden="true">
+                  <path d="M3 11a9 9 0 1 1 3 7"/>
+                  <path d="M3 4v7h7"/>
+                </svg>
+
+                Reset
+
+              </button>
+
+            </form>
+
+            <span th:if="${user.role == 'MANAGER'}"
+                  class="muted">
+
+                            Not available
+
+                        </span>
+
+          </td>
+
+        </tr>
+
+        <tr th:if="${#lists.isEmpty(users)}">
+
+          <td colspan="6" class="empty-state">
+            No user accounts found.
+          </td>
+
+        </tr>
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+  </section>
+
+  <!-- New accounts are assigned the staff role by the backend -->
+  <section class="panel" id="create-user">
+
+    <div class="panel-header">
+      <h2>Create Staff Account</h2>
+      <p>Register a new employee with staff-level access.</p>
+    </div>
+
+    <form th:action="@{/users/add}" method="post"
+          class="product-form">
+
+      <div class="form-field">
+
+        <label for="username">Username</label>
+
+        <input type="text" name="username"
+               id="username"
+               placeholder="e.g. john.smith"
+               minlength="3" maxlength="30"
+               autocomplete="off" required>
+
+        <small>Between 3 and 30 characters</small>
+
+      </div>
+
+      <div class="form-field">
+
+        <label for="password">Password</label>
+
+        <input type="password" name="password"
+               id="password"
+               placeholder="Enter a password"
+               autocomplete="new-password"
+               minlength="8" required>
+
+        <small>Minimum of 8 characters</small>
+
+      </div>
+
+      <div class="staff-permissions">
+
+        <svg class="nav-icon" viewBox="0 0 24 24"
+             aria-hidden="true">
+          <path d="M12 3l8 3v6c0 5-8 9-8 9s-8-4-8-9V6z"/>
+          <path d="M9 12l2 2 4-4"/>
+        </svg>
+
+        <div>
+
+          <strong>Staff Access</strong>
+
+          <p>
+            Staff members can view inventory, register stock
+            movements and record sales. Administrative actions
+            are restricted to managers.
+          </p>
+
+        </div>
+
+      </div>
+
+      <div class="form-footer">
+
+        <button type="submit">
+
+          <svg class="nav-icon" viewBox="0 0 24 24"
+               aria-hidden="true">
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M2 21v-3a7 7 0 0 1 14 0v3"/>
+            <path d="M19 8v6M16 11h6"/>
+          </svg>
+
+          Create Staff Account
+
+        </button>
+
+      </div>
+
+    </form>
+
+  </section>
+
+  <footer class="workspace-footer">
+    PUBSTOCK &middot; INVENTORY &amp; SALES MANAGEMENT
+  </footer>
 
 </main>
 

@@ -1,0 +1,360 @@
+
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PubStock | Sales Management</title>
+  <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+
+<body class="app-layout">
+
+<aside th:replace="~{fragments/sidebar :: sidebar('sales')}"></aside>
+
+<main class="workspace">
+
+  <div class="page-header">
+
+    <div>
+      <span class="eyebrow">SALES &amp; PERFORMANCE</span>
+      <h2>Sales Management</h2>
+      <p>Register sales and monitor your pub's daily performance.</p>
+    </div>
+
+    <a href="#register-sale" class="primary-btn">
+
+      <svg class="nav-icon" viewBox="0 0 24 24"
+           aria-hidden="true">
+        <path d="M12 5v14M5 12h14"/>
+      </svg>
+
+      New Sale
+    </a>
+
+  </div>
+
+  <!-- Displays feedback after a sale -->
+  <p th:if="${success}" th:text="${success}"
+     class="success-message" role="status"></p>
+
+  <p th:if="${error}" th:text="${error}"
+     class="error-message" role="alert"></p>
+
+  <!-- Displays the daily sales performance -->
+  <div class="dashboard">
+
+    <!-- Restricts the daily revenue summary to managers -->
+    <div class="card revenue-card"
+         sec:authorize="hasRole('MANAGER')">
+
+      <div class="metric-icon">
+        <span class="currency-icon">€</span>
+      </div>
+
+      <h3>Today's Revenue</h3>
+
+      <p th:text="|€${#numbers.formatDecimal(todayRevenue, 1, 2, 'POINT')}|">
+      </p>
+
+      <small>Total sales revenue today</small>
+
+    </div>
+
+    <div class="card">
+
+      <div class="metric-icon">
+
+        <svg class="nav-icon" viewBox="0 0 24 24"
+             aria-hidden="true">
+          <path d="M5 3h14v18l-3-2-4 2-4-2-3 2z"/>
+          <path d="M9 8h6M9 12h6M9 16h3"/>
+        </svg>
+
+      </div>
+
+      <h3>Today's Sales</h3>
+
+      <p th:text="${todaySales}"></p>
+
+      <small>Completed sales transactions</small>
+
+    </div>
+
+    <div class="card">
+
+      <div class="metric-icon">
+
+        <svg class="nav-icon" viewBox="0 0 24 24"
+             aria-hidden="true">
+          <path d="M12 3l9 5v9l-9 5-9-5V8z"/>
+          <path d="M3 8l9 5 9-5M12 13v9"/>
+        </svg>
+
+      </div>
+
+      <h3>Units Sold Today</h3>
+
+      <p th:text="${todayUnitsSold}"></p>
+
+      <small>Total stock units sold</small>
+
+    </div>
+
+  </div>
+
+  <section class="panel" id="register-sale">
+
+    <div class="panel-header">
+      <h2>Register New Sale</h2>
+      <p>Select a product and enter the quantity sold.</p>
+    </div>
+
+    <div th:if="${#lists.isEmpty(products)}"
+         class="empty-state">
+
+      <p>No products are currently available for sale.</p>
+
+      <small>
+        Products require available stock and a configured sale price.
+      </small>
+
+    </div>
+
+    <!-- Only available products with a configured price can be selected -->
+    <form th:action="@{/sales/add}" method="post"
+          th:unless="${#lists.isEmpty(products)}"
+          class="sales-form">
+
+      <div class="sale-fields">
+
+        <div class="form-field">
+
+          <label for="productId">Product</label>
+
+          <select name="productId" id="productId" required>
+
+            <option value="">Select a product</option>
+
+            <option th:each="product : ${products}"
+                    th:value="${product.id}"
+                    th:attr="data-price=${product.salePrice},
+                                         data-stock=${product.quantity}"
+                    th:text="|${product.name} - €${#numbers.formatDecimal(product.salePrice, 1, 2, 'POINT')} (${product.quantity} available)|">
+            </option>
+
+          </select>
+
+        </div>
+
+        <div class="form-field">
+
+          <label for="quantity">Quantity</label>
+
+          <input type="number" name="quantity"
+                 id="quantity" min="1"
+                 step="1" value="1" required>
+
+          <small>Sales are registered per stock unit</small>
+
+        </div>
+
+        <div class="sale-notice">
+
+          <svg class="nav-icon" viewBox="0 0 24 24"
+               aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 11v5M12 7v1"/>
+          </svg>
+
+          <span>
+                        Available stock is automatically updated
+                        when a sale is registered.
+                    </span>
+
+        </div>
+
+      </div>
+
+      <!-- Displays the estimated value before registering the sale -->
+      <div class="sale-summary">
+
+        <span class="sale-summary-label">SALE SUMMARY</span>
+
+        <div class="sale-total-label">
+          Estimated Total
+        </div>
+
+        <strong id="saleTotal" aria-live="polite">
+          €0.00
+        </strong>
+
+        <div class="sale-summary-divider"></div>
+
+        <p>
+          The final sale value is calculated
+          and validated by the system.
+        </p>
+
+        <button type="submit" id="saleButton" disabled>
+
+          <svg class="nav-icon" viewBox="0 0 24 24"
+               aria-hidden="true">
+            <path d="M5 12l4 4L19 6"/>
+          </svg>
+
+          Register Sale
+
+        </button>
+
+      </div>
+
+    </form>
+
+  </section>
+
+  <section class="panel">
+
+    <div class="panel-header">
+      <h2>Sales History</h2>
+      <p>Review completed sales and their original transaction values.</p>
+    </div>
+
+    <div class="table-container">
+
+      <table>
+
+        <thead>
+        <tr>
+          <th>Sale ID</th>
+          <th>Product</th>
+          <th>Quantity</th>
+          <th>Unit Price</th>
+          <th>Total Price</th>
+          <th>Date &amp; Time</th>
+        </tr>
+        </thead>
+
+        <tbody>
+
+        <!-- Preserves the original prices recorded at the time of sale -->
+        <tr th:each="sale : ${sales}">
+
+          <td class="product-id"
+              th:text="|#${sale.id}|"></td>
+
+          <td class="product-name"
+              th:text="${sale.product.name}"></td>
+
+          <td class="stock-quantity"
+              th:text="${sale.quantity}"></td>
+
+          <td class="price"
+              th:text="|€${#numbers.formatDecimal(sale.unitPrice, 1, 2, 'POINT')}|">
+          </td>
+
+          <td class="sale-value"
+              th:text="|€${#numbers.formatDecimal(sale.totalPrice, 1, 2, 'POINT')}|">
+          </td>
+
+          <td class="muted"
+              th:text="${#temporals.format(
+                        sale.saleDate, 'dd/MM/yyyy HH:mm')}">
+          </td>
+
+        </tr>
+
+        <tr th:if="${#lists.isEmpty(sales)}">
+
+          <td colspan="6" class="empty-state">
+            No sales have been registered yet.
+          </td>
+
+        </tr>
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+  </section>
+
+  <footer class="workspace-footer">
+    PUBSTOCK &middot; INVENTORY &amp; SALES MANAGEMENT
+  </footer>
+
+</main>
+
+<script>
+
+  const productSelect = document.getElementById("productId");
+  const quantityInput = document.getElementById("quantity");
+  const saleTotal = document.getElementById("saleTotal");
+  const saleButton = document.getElementById("saleButton");
+
+  // Updates the estimated total and validates the available stock
+  function updateSaleTotal() {
+
+    const selectedProduct =
+            productSelect.options[productSelect.selectedIndex];
+
+    if (!selectedProduct || !selectedProduct.value) {
+
+      saleTotal.textContent = "€0.00";
+      saleTotal.classList.remove("invalid-total");
+
+      quantityInput.removeAttribute("max");
+      saleButton.disabled = true;
+
+      return;
+    }
+
+    const price = Number(selectedProduct.dataset.price);
+    const stock = Number(selectedProduct.dataset.stock);
+    const quantity = Number(quantityInput.value);
+
+    quantityInput.max = stock;
+
+    if (!Number.isInteger(quantity) || quantity <= 0) {
+
+      saleTotal.textContent = "Invalid quantity";
+      saleTotal.classList.add("invalid-total");
+
+      saleButton.disabled = true;
+
+      return;
+    }
+
+    if (quantity > stock) {
+
+      saleTotal.textContent = "Insufficient stock";
+      saleTotal.classList.add("invalid-total");
+
+      saleButton.disabled = true;
+
+      return;
+    }
+
+    const total = price * quantity;
+
+    saleTotal.textContent = "€" + total.toFixed(2);
+    saleTotal.classList.remove("invalid-total");
+
+    saleButton.disabled = false;
+  }
+
+  // Recalculates the total whenever the product or quantity changes
+  if (productSelect && quantityInput && saleTotal && saleButton) {
+
+    productSelect.addEventListener("change", updateSaleTotal);
+    quantityInput.addEventListener("input", updateSaleTotal);
+
+    updateSaleTotal();
+  }
+
+</script>
+
+</body>
+</html>

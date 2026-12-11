@@ -1,6 +1,8 @@
+
 package ie.dbs.pubstock;
 
 import jakarta.persistence.*;
+import java.math.BigDecimal;
 
 // Represents a product stored in the pub's inventory
 @Entity
@@ -14,6 +16,10 @@ public class Product {
     private String name;
     private String category;
     private int quantity;
+
+    // Stores monetary values with two decimal places
+    @Column(precision = 10, scale = 2)
+    private BigDecimal salePrice;
 
     // New products are active by default
     private boolean active = true;
@@ -55,6 +61,14 @@ public class Product {
 
     public void setCategory(String category) {
         this.category = category;
+    }
+
+    public BigDecimal getSalePrice() {
+        return salePrice;
+    }
+
+    public void setSalePrice(BigDecimal salePrice) {
+        this.salePrice = salePrice;
     }
 
     public boolean isActive() {

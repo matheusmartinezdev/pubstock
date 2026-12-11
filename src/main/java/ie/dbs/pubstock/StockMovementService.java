@@ -30,7 +30,7 @@ public class StockMovementService {
     @Transactional
     public boolean addMovement(int productId, String type, int quantity) {
 
-        Product product = productRepository.findById(productId).orElse(null);
+        Product product = productRepository.findByIdForUpdate(productId).orElse(null);
 
         // Rejects invalid movements and archived products
         if (product == null || !product.isActive() || quantity <= 0) {
